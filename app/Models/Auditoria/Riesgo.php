@@ -269,13 +269,15 @@ class Riesgo extends Model implements HasMedia
      * Resta al valor_total lo que mitigan los planes de acción aprobados (por
      * eje, con tope en el impacto y la probabilidad del riesgo, D-050) y después
      * la mitigación efectiva de los controles (el valor del control regulado por
-     * el tramo de evidencia de cada relación, D-051). Todo se redondea hacia abajo. Sólo
-     * mitigan los controles y planes en estado "aprobado": uno en
-     * borrador/validado no baja el valor del riesgo. El residual nunca baja de 0.
-     * Consumir con `controles.estado` y
+     * el tramo de evidencia de cada relación, D-051), también por el eje que
+     * declara cada control sobre lo que dejaron los planes (D-060). Todo se
+     * redondea hacia abajo. Sólo mitigan los controles y planes en estado
+     * "aprobado": uno en borrador/validado no baja el valor del riesgo. El
+     * residual nunca baja de 0. Consumir con `controles.estado` y
      * `planesAccion.estado`/`planesAccion.tareas.estado` eager-loaded.
      * Tests: primero_los_planes_por_eje_y_despues_los_controles,
-     * el_desglose_de_mitigacion_separa_controles_y_planes_y_cuadra_con_el_residual.
+     * el_desglose_de_mitigacion_separa_controles_y_planes_y_cuadra_con_el_residual,
+     * los_controles_de_un_eje_y_los_de_ambos_se_combinan_sin_pasar_el_total.
      */
     public function getValorResidualAttribute(): int
     {
@@ -286,16 +288,24 @@ class Riesgo extends Model implements HasMedia
      * Parte del residual que descuentan los controles: sólo los que mitigan
      * (Control::mitiga(): los aprobados), cada uno con lo que descuenta su
      * relación con este riesgo (ControlRiesgo::mitigacionEfectiva(): valor del
-     * control × tramo de evidencia, hacia abajo, por relación). Separada de
-     * valor_residual para que la ficha pueda mostrar el desglose sin recalcularlo.
+     * control × tramo de evidencia, hacia abajo, por relación), repartido por
+     * eje sobre lo que dejaron los planes (mitigacionControlesPorEjes(), D-060).
+     * Separada de valor_residual para que la ficha pueda mostrar el desglose sin
+     * recalcularlo.
      * Tests: el_desglose_de_mitigacion_separa_controles_y_planes_y_cuadra_con_el_residual,
      * la_mitigacion_efectiva_se_redondea_por_relacion.
      */
     public function getMitigacionControlesAttribute(): int
     {
-        return (int) $this->controles
-            ->filter(fn ($control) => $control->mitiga())
-            ->sum(fn ($control) => $control->pivot->mitigacionEfectiva((int) $control->mitigacion_default));
+        return $this->mitigacionControlesPorEjes(
+            $this->controles->filter(fn ($control) => $control->mitiga())->map(fn ($control) => [
+                'eje' => $control->eje,
+                'valor' => $control->pivot->mitigacionEfectiva((int) $control->mitigacion_default),
+            ]),
+            $this->reduccionPlanesPorEje(
+                $this->planesAccion->filter(fn ($plan) => $plan->mitiga())->map(fn ($plan) => $plan->reduccion_efectiva)
+            )
+        );
     }
 
     /**
@@ -326,13 +336,59 @@ class Riesgo extends Model implements HasMedia
      */
     public function mitigacionPorEjes(iterable $reducciones): int
     {
+        return array_sum($this->reduccionPlanesPorEje($reducciones));
+    }
+
+    /**
+     * Lo que $reducciones bajan en cada eje, ya topeado en el valor de ese eje
+     * del riesgo (D-050). Ver mitigacionPorEjes().
+     *
+     * @param  iterable<array{impacto:int, probabilidad:int}>  $reducciones
+     * @return array{impacto:int, probabilidad:int}
+     */
+    public function reduccionPlanesPorEje(iterable $reducciones): array
+    {
         $impacto = $probabilidad = 0;
         foreach ($reducciones as $r) {
             $impacto += $r['impacto'];
             $probabilidad += $r['probabilidad'];
         }
 
-        return min((int) $this->impacto, $impacto) + min((int) $this->probabilidad, $probabilidad);
+        return [
+            'impacto' => min((int) $this->impacto, $impacto),
+            'probabilidad' => min((int) $this->probabilidad, $probabilidad),
+        ];
+    }
+
+    /**
+     * Regla única de la mitigación de los controles por eje (D-060), sobre lo
+     * que dejaron los planes en cada eje ($planesPorEje, de reduccionPlanesPorEje()).
+     * Los controles de impacto o de probabilidad se suman y no pasan de lo que
+     * queda en su eje. Los de «ambos» o sin eje restan del total, hasta lo que
+     * queda entre los dos ejes. Ej.: riesgo 3/7 sin planes, un control de
+     * impacto de 6 mitiga 3. La usan los accessors oficial y proyectado y las
+     * previews de GestionControles y GestionPlanes.
+     * Tests: un_control_de_impacto_no_mitiga_mas_que_el_impacto_del_riesgo,
+     * los_controles_de_un_eje_y_los_de_ambos_se_combinan_sin_pasar_el_total.
+     *
+     * @param  iterable<array{eje:?string, valor:int}>  $controles
+     * @param  array{impacto:int, probabilidad:int}  $planesPorEje
+     */
+    public function mitigacionControlesPorEjes(iterable $controles, array $planesPorEje): int
+    {
+        $suma = ['impacto' => 0, 'probabilidad' => 0, 'ambos' => 0];
+        foreach ($controles as $c) {
+            $suma[in_array($c['eje'], ['impacto', 'probabilidad'], true) ? $c['eje'] : 'ambos'] += $c['valor'];
+        }
+
+        $quedaImpacto = max(0, (int) $this->impacto - $planesPorEje['impacto']);
+        $quedaProbabilidad = max(0, (int) $this->probabilidad - $planesPorEje['probabilidad']);
+
+        $impacto = min($quedaImpacto, $suma['impacto']);
+        $probabilidad = min($quedaProbabilidad, $suma['probabilidad']);
+        $ambos = min($quedaImpacto - $impacto + $quedaProbabilidad - $probabilidad, $suma['ambos']);
+
+        return $impacto + $probabilidad + $ambos;
     }
 
     /**
@@ -352,9 +408,15 @@ class Riesgo extends Model implements HasMedia
     /** Ver getValorResidualProyectadoAttribute() y Control::mitigaProyectado(). */
     public function getMitigacionControlesProyectadaAttribute(): int
     {
-        return (int) $this->controles
-            ->filter(fn ($control) => $control->mitigaProyectado())
-            ->sum(fn ($control) => $control->pivot->mitigacionEfectiva((int) $control->mitigacion_default));
+        return $this->mitigacionControlesPorEjes(
+            $this->controles->filter(fn ($control) => $control->mitigaProyectado())->map(fn ($control) => [
+                'eje' => $control->eje,
+                'valor' => $control->pivot->mitigacionEfectiva((int) $control->mitigacion_default),
+            ]),
+            $this->reduccionPlanesPorEje(
+                $this->planesAccion->filter(fn ($plan) => $plan->mitigaProyectado())->map(fn ($plan) => $plan->reduccion_efectiva_proyectada)
+            )
+        );
     }
 
     /** Ver getValorResidualProyectadoAttribute(), PlanAccion::reduccion_efectiva_proyectada y mitigacionPorEjes(). */

@@ -387,6 +387,7 @@ class ValorControlTest extends TestCase
     {
         $this->actingAs($this->gerente)->post(route('auditoria.controles.store'), [
             'nombre' => 'Control nuevo',
+            'eje' => 'ambos',
             'area_id' => $this->gerencia->id,
         ])->assertRedirect();
 

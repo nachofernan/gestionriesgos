@@ -25,6 +25,11 @@ class ControlController extends Controller
 {
     use OpcionesAreaResponsable, ProponeEliminacion, RechazaElemento;
 
+    /** El eje es obligatorio en el alta y en la edición (D-060); los controles de antes quedan sin eje. */
+    private const REGLA_EJE = 'required|in:impacto,probabilidad,ambos';
+
+    private const MENSAJES_EJE = ['eje.required' => 'Elegí qué eje del riesgo mitiga el control.'];
+
     public function index()
     {
         $controles = Control::with(['riesgos', 'user', 'area'])
@@ -52,7 +57,8 @@ class ControlController extends Controller
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
-        ] + $this->reglasAreaResponsable($request), self::MENSAJES_AREA_RESPONSABLE);
+            'eje' => self::REGLA_EJE,
+        ] + $this->reglasAreaResponsable($request), self::MENSAJES_AREA_RESPONSABLE + self::MENSAJES_EJE);
 
         $data['user_id'] = $data['user_id'] ?? Auth::id();
         $data['interno'] = $request->boolean('interno');
@@ -64,6 +70,7 @@ class ControlController extends Controller
             'data' => ['tipo' => 'creacion', 'campos' => [
                 'nombre' => $control->nombre,
                 'descripcion' => $control->descripcion,
+                'eje' => $control->eje,
             ]],
         ]);
 
@@ -112,7 +119,8 @@ class ControlController extends Controller
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
             'descripcion' => 'nullable|string',
-        ] + $this->reglasAreaResponsable($request, $control->area_id, $control->user_id), self::MENSAJES_AREA_RESPONSABLE);
+            'eje' => self::REGLA_EJE,
+        ] + $this->reglasAreaResponsable($request, $control->area_id, $control->user_id), self::MENSAJES_AREA_RESPONSABLE + self::MENSAJES_EJE);
 
         $data['interno'] = $request->boolean('interno');
         $campos = array_keys($data);

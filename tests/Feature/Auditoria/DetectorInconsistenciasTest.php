@@ -243,6 +243,16 @@ class DetectorInconsistenciasTest extends TestCase
     }
 
     #[Test]
+    public function un_control_sin_eje_es_advertencia(): void
+    {
+        // D-060: sin eje cuenta como «ambos», pero el área tiene que definirlo.
+        $control = Control::factory()->valorado(5)->sinEje()->create(['area_id' => $this->area->id]);
+        $control->riesgos()->attach(Riesgo::factory()->create(['area_id' => $this->area->id])->id);
+
+        $this->assertSame(['sin_eje' => 'advertencia'], $this->hallazgos($control));
+    }
+
+    #[Test]
     public function un_objetivo_sin_riesgos_es_error(): void
     {
         $objetivo = $this->objetivo();

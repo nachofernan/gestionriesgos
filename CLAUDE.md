@@ -117,8 +117,9 @@ Son las reglas que no se negocian sin una conversación explícita. Todo lo dem�
    `valor_total = impacto + probabilidad`. `valor_residual` descuenta primero lo que reducen los
    planes de acción **aprobados**: **por eje**, según la valoración del plan (la evaluación final si
    existe, si no la estimada, D-050), en proporción a su avance y con tope en el impacto y la
-   probabilidad del riesgo. Después descuenta, sobre el total, el valor de los controles **en
-   estado aprobado**: el valor es del control (sale de su cuestionario, D-051) y vale igual en cada
+   probabilidad del riesgo. Después descuenta el valor de los controles **en estado aprobado**,
+   según el eje que declara cada uno (D-060): los de impacto o probabilidad no pasan de lo que dejaron
+   los planes en ese eje, y los de «ambos» (o sin eje) restan del total: el valor es del control (sale de su cuestionario, D-051) y vale igual en cada
    riesgo, regulado por **tramos** según la evidencia de cumplimiento de cada relación
    (< 60 → 0 · 60–69 → 20% · 70–79 → 40% · 80–90 → 60% · 91–98 → 80% · 99–100 → 100%). Nunca baja de
    0. Las proporciones se redondean **hacia abajo**: sólo al 100% se mitiga el valor entero (D-037).

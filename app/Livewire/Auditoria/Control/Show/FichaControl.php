@@ -11,7 +11,7 @@ use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
- * Ficha de control/show: nombre y descripción, con las
+ * Ficha de control/show: nombre, descripción y eje que mitiga (D-060), con las
  * propuestas pendientes sobre esos campos debajo. Mismo patrón que FichaRiesgo:
  * fuera de borrador se edita en el bloque y guardar() manda sólo lo que cambió a
  * Actualizacion::registrarCambioCampos(); en borrador se edita con el formulario
@@ -28,13 +28,13 @@ class FichaControl extends Component
 
     public bool $editando = false;
 
-    /** @var array{nombre:string, descripcion:?string} */
+    /** @var array{nombre:string, descripcion:?string, eje:?string} */
     public array $form = [];
 
     /** Motivo del cambio: queda como mensaje de la Actualizacion. */
     public string $mensaje = '';
 
-    private const CAMPOS = ['nombre', 'descripcion'];
+    private const CAMPOS = ['nombre', 'descripcion', 'eje'];
 
     #[On('control-actualizado')]
     public function refrescar(): void {}
@@ -76,7 +76,11 @@ class FichaControl extends Component
             'mensaje' => 'required|string|min:3',
             'form.nombre' => 'required|string|max:255',
             'form.descripcion' => 'nullable|string',
-        ], ['mensaje.required' => 'Contá brevemente por qué se cambia.']);
+            'form.eje' => 'required|in:'.implode(',', array_keys(Control::EJES)),
+        ], [
+            'mensaje.required' => 'Contá brevemente por qué se cambia.',
+            'form.eje.required' => 'Elegí qué eje del riesgo mitiga el control.',
+        ]);
 
         $bloqueados = $this->camposConPropuesta($this->propuestasDe($control, 'campos'));
         $campos = [];

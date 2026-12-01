@@ -39,6 +39,7 @@ class PendientesFicha extends Component
         'control' => [
             'mitigacion_en_cero' => ['valor', 'Ver valor'],
             'sin_cuestionario' => ['valor', 'Ver valor'],
+            'sin_eje' => ['ficha', 'Ver ficha'],
             'sin_riesgos' => ['riesgos', 'Ver riesgos'],
         ],
         'objetivo' => [

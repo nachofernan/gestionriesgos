@@ -301,6 +301,10 @@ class DetectorInconsistencias
         if ($control->evaluacion === null) {
             $hallazgos[] = $this->advertencia('sin_cuestionario', 'Falta contestar el cuestionario del control.');
         }
+        // D-060: sin eje cuenta como «ambos»; se marca para que el área lo defina.
+        if ($control->eje === null) {
+            $hallazgos[] = $this->advertencia('sin_eje', 'Falta definir qué eje del riesgo mitiga el control.');
+        }
         if ((int) $control->mitigacion_default === 0) {
             $hallazgos[] = $this->advertencia('mitigacion_en_cero', 'El control mitiga 0.');
         }

@@ -33,6 +33,7 @@
                     <p class="text-[11px] text-gray-500 truncate">
                         {{ $ctrl['area'] ?? '—' }}
                         · valor {{ $ctrl['mitigacion_default'] }}
+                        · {{ \App\Models\Auditoria\Control::etiquetaEje($ctrl['eje'] ?? null) }}
                         @if(($ctrl['efectividad'] ?? 100) < 100) · evidencia {{ $ctrl['efectividad'] }}% (aplica {{ \App\Models\Auditoria\Control::porcentajeDeEvidencia((int) $ctrl['efectividad']) }}%) @endif
                     </p>
                 </div>
@@ -98,6 +99,7 @@
                     </div>
                     <p class="mt-0.5 text-[11px] text-gray-500 truncate">
                         <span class="font-bold text-indigo-700">valor {{ $ctrl->mitigacion_default }}</span>
+                        · {{ \App\Models\Auditoria\Control::etiquetaEje($ctrl->eje) }}
                         @if($ctrl->area) · {{ $ctrl->area->nombre }} @endif
                     </p>
                     @if($ctrl->descripcion)

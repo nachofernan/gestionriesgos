@@ -53,8 +53,14 @@ class GestionPlanes extends Component
     /** Riesgo con respuesta "Reducir/Mitigar": quitar() no puede dejarlo sin plan que respalde su estado actual. */
     public bool $exigePlan = false;
 
-    /** Mitigación de los controles ya asociados, base fija del preview de residual. */
-    public int $mitigacionControlesBase = 0;
+    /**
+     * Controles ya asociados que mitigan (aprobados), con su eje y su valor por
+     * evidencia: base fija del preview de residual. Lo que restan depende de lo
+     * que dejen los planes en cada eje (D-060), así que se recalcula en el preview.
+     *
+     * @var array<int, array{eje:?string, valor:int}>
+     */
+    public array $controlesBase = [];
 
     /** @var array<int, array{id:int, nombre:string, reduccion:array{impacto:int, probabilidad:int}, nominal:array{impacto:int, probabilidad:int}, avg_avance:?int}> */
     public array $seleccionados = [];
@@ -293,18 +299,21 @@ class GestionPlanes extends Component
 
     /**
      * Residual = valor total menos lo que reducen los planes seleccionados que
-     * estén aprobados (por eje, con tope, Riesgo::mitigacionPorEjes(), D-050)
-     * menos la mitigación ya persistida de los controles (no persiste, es sólo
-     * feedback en vivo). Misma regla que Riesgo::getValorResidualAttribute.
-     * Test: el_preview_en_vivo_de_planes_cuenta_los_aprobados_en_proporcion_a_su_avance.
+     * estén aprobados (por eje, con tope, D-050) menos lo que restan los
+     * controles ya asociados sobre lo que dejan esos planes en cada eje
+     * (Riesgo::mitigacionControlesPorEjes(), D-060). No persiste, es sólo
+     * feedback en vivo. Misma regla que Riesgo::getValorResidualAttribute.
+     * Tests: el_preview_en_vivo_de_planes_cuenta_los_aprobados_en_proporcion_a_su_avance,
+     * la_preview_de_gestion_planes_respeta_el_eje_de_los_controles.
      */
     private function residualActual(): int
     {
-        $mitigacionPlanes = Riesgo::findOrFail($this->riesgoId)->mitigacionPorEjes(
+        $riesgo = Riesgo::findOrFail($this->riesgoId);
+        $planesPorEje = $riesgo->reduccionPlanesPorEje(
             collect($this->seleccionados)->filter(fn ($p) => ($p['estado'] ?? null) === 'aprobado')->pluck('reduccion')
         );
 
-        return max(0, $this->valorTotal - $this->mitigacionControlesBase - $mitigacionPlanes);
+        return max(0, $this->valorTotal - array_sum($planesPorEje) - $riesgo->mitigacionControlesPorEjes($this->controlesBase, $planesPorEje));
     }
 
     private function cargar(): void
@@ -316,8 +325,10 @@ class GestionPlanes extends Component
         $this->esBorrador = $this->estadoModelo === 'borrador';
         $this->exigePlan = $riesgo->respuesta === RespuestaRiesgo::Mitigar;
 
-        // Lo que descuentan los controles sale del accessor del modelo (aprobados, con efectividad).
-        $this->mitigacionControlesBase = $riesgo->mitigacion_controles;
+        $this->controlesBase = $riesgo->controles
+            ->filter(fn ($c) => $c->mitiga())
+            ->map(fn ($c) => ['eje' => $c->eje, 'valor' => $c->pivot->mitigacionEfectiva((int) $c->mitigacion_default)])
+            ->values()->toArray();
 
         $user = Auth::user();
 

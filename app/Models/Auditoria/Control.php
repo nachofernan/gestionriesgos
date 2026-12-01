@@ -34,11 +34,28 @@ class Control extends Model implements HasMedia
      */
     public const TRAMOS_EVIDENCIA = [99 => 100, 91 => 80, 80 => 60, 70 => 40, 60 => 20];
 
+    /**
+     * Qué eje del riesgo mitiga el control (D-060). Sin eje (los de antes) cuenta
+     * como «ambos»: resta del total, como antes de D-060.
+     */
+    public const EJES = [
+        'impacto' => 'Impacto',
+        'probabilidad' => 'Probabilidad',
+        'ambos' => 'Impacto y probabilidad',
+    ];
+
+    /** Etiqueta del eje para mostrar; sin eje, aclara que cuenta como ambos. */
+    public static function etiquetaEje(?string $eje): string
+    {
+        return self::EJES[$eje] ?? 'Sin eje definido (cuenta como ambos)';
+    }
+
     protected $table = 'controles';
 
     protected $fillable = [
         'nombre',
         'descripcion',
+        'eje',
         'mitigacion_default',
         'evaluacion',
         'estado_id',

@@ -27,6 +27,7 @@
                         <div class="text-xl font-extrabold text-blue-700">{{ $control->mitigacion_default }}</div>
                         <div class="text-[9px] text-blue-500 uppercase font-bold tracking-wider mt-0.5">Valor</div>
                         <x-auditoria.clasificacion-control :control="$control" size="xs" class="mt-1" />
+                        <div class="text-[10px] text-blue-600 mt-1">{{ \App\Models\Auditoria\Control::etiquetaEje($control->eje) }}</div>
                     </div>
                 </div>
                 <button wire:click="cerrar" class="text-gray-400 hover:text-gray-600 transition-colors ml-1">

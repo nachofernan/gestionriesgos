@@ -33,6 +33,19 @@
                     placeholder="Descripción del control y cómo mitiga el riesgo...">{{ old('descripcion') }}</textarea>
             </div>
 
+            <div>
+                <label class="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">¿Qué mitiga? *</label>
+                <select name="eje"
+                    class="w-full border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 focus:ring-indigo-500 @error('eje') border-red-300 @enderror">
+                    <option value="">Elegí…</option>
+                    @foreach(\App\Models\Auditoria\Control::EJES as $valor => $etiqueta)
+                        <option value="{{ $valor }}" @selected(old('eje') === $valor)>{{ $etiqueta }}</option>
+                    @endforeach
+                </select>
+                <p class="text-xs text-gray-400 mt-1.5">Un control de un solo eje no mitiga más que lo que tiene el riesgo en ese eje.</p>
+                @error('eje') <p class="text-xs text-red-500 mt-1.5 font-medium">{{ $message }}</p> @enderror
+            </div>
+
             <p class="text-xs text-gray-500">El valor del control sale de su cuestionario, que se contesta desde la ficha una vez creado.</p>
 
             @include('auditoria.partials.select-area-responsable', [

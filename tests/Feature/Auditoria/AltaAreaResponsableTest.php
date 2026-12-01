@@ -74,7 +74,7 @@ class AltaAreaResponsableTest extends TestCase
     public static function entidades(): array
     {
         return [
-            'control' => ['controles', 'controles', ['nombre' => 'Control X', 'mitigacion_default' => 5]],
+            'control' => ['controles', 'controles', ['nombre' => 'Control X', 'eje' => 'ambos']],
             'objetivo' => ['objetivos', 'objetivos', ['nombre' => 'Objetivo X']],
             'plan' => ['planes', 'planes_accion', ['nombre' => 'Plan X']],
             'tarea' => ['tareas', 'tareas', ['nombre' => 'Tarea X', 'porcentaje_avance' => 0]],
@@ -148,7 +148,7 @@ class AltaAreaResponsableTest extends TestCase
 
         $this->actingAs($this->aieta)
             ->put(route('auditoria.controles.update', $control), [
-                'nombre' => $control->nombre, 'mitigacion_default' => 5,
+                'nombre' => $control->nombre, 'eje' => 'ambos',
                 'area_id' => $this->sistemas->id, 'user_id' => $this->presidenta->id,
             ])
             ->assertSessionHasErrors('user_id');
@@ -174,7 +174,7 @@ class AltaAreaResponsableTest extends TestCase
         // puede quedar a cargo de alguien de Compras: sólo línea directa.
         $this->actingAs($this->piris)
             ->post(route('auditoria.controles.store'), [
-                'nombre' => 'Control X', 'mitigacion_default' => 5,
+                'nombre' => 'Control X', 'eje' => 'ambos',
                 'area_id' => $this->sistemas->id, 'user_id' => $this->compradora->id,
             ])
             ->assertSessionHasErrors('user_id');
@@ -187,7 +187,7 @@ class AltaAreaResponsableTest extends TestCase
     {
         $this->actingAs($this->piris)
             ->post(route('auditoria.controles.store'), [
-                'nombre' => 'Control X', 'mitigacion_default' => 5,
+                'nombre' => 'Control X', 'eje' => 'ambos',
                 'area_id' => $this->compras->id, 'user_id' => $this->compradora->id,
             ])
             ->assertSessionHasNoErrors();
@@ -202,7 +202,7 @@ class AltaAreaResponsableTest extends TestCase
 
         $this->actingAs($comite)
             ->post(route('auditoria.controles.store'), [
-                'nombre' => 'Control X', 'mitigacion_default' => 5,
+                'nombre' => 'Control X', 'eje' => 'ambos',
                 'area_id' => $this->contabilidad->id, 'user_id' => $this->contador->id,
             ])
             ->assertSessionHasNoErrors();
@@ -217,7 +217,7 @@ class AltaAreaResponsableTest extends TestCase
 
         $this->actingAs($this->aieta)
             ->put(route('auditoria.controles.update', $control), [
-                'nombre' => $control->nombre, 'mitigacion_default' => 5,
+                'nombre' => $control->nombre, 'eje' => 'ambos',
                 'area_id' => $this->contabilidad->id, 'user_id' => $this->aieta->id,
             ])
             ->assertSessionHasErrors('area_id');

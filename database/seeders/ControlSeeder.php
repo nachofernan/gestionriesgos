@@ -68,6 +68,7 @@ class ControlSeeder extends Seeder
                     'descripcion' => $datos['descripcion'],
                     // D-051: el número sale del cuestionario (hook de Control).
                     'evaluacion' => ControlFactory::evaluacion(rand(2, 10), rand(0, 9) > 0),
+                    'eje' => array_rand(Control::EJES),
                     'user_id' => $user->id,
                     'area_id' => $user->area_id,
                     'estado_id' => $estadoIds[$pool[array_rand($pool)]],

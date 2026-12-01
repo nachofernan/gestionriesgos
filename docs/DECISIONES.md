@@ -2107,3 +2107,59 @@ potente, pero hay elementos compartidos entre riesgos). Una sola cola mezclada p
 `naturaleza` del payload; la vista filtra con Alpine. Tests en `PendienteControllerTest`.
 
 Fuente: sesión 2026-11-24, con el usuario presente.
+
+---
+
+## D-060 — El control mitiga el impacto, la probabilidad o ambos (2026-12-01)
+
+**Decisión.** Cada control declara qué eje del riesgo mitiga: **impacto**, **probabilidad** o
+**ambos** (`controles.eje`). Reemplaza el «Controles por eje» descartado en D-050 y D-051. El valor del
+control (cuestionario de D-051) y los tramos de evidencia por relación no cambian. Lo que cambia es
+**dónde** resta ese valor.
+
+- **El eje es del control.** Vale igual en todos los riesgos, como su valor. No hay eje por relación.
+- **Se carga en el alta y en la edición, y es obligatorio.** Fuera de borrador se cambia desde la ficha,
+  por propuesta, como el nombre y la descripción (`FichaControl`). No es parte del cuestionario: el
+  auditor no lo toca en su reevaluación.
+- **Cómo resta** (`Riesgo::mitigacionControlesPorEjes()`, regla única):
+  1. Primero los planes, por eje y con tope (D-050, sin cambios).
+  2. Los controles de impacto se suman y no pasan del impacto que dejaron los planes. Lo mismo los de
+     probabilidad.
+  3. Los de «ambos» restan del total, hasta lo que queda entre los dos ejes, como antes de D-060.
+
+  Ej.: riesgo 3/7 sin planes y un control de impacto de 6. Mitiga 3 y el residual queda en 7. Si el
+  control fuera de «ambos», mitigaría 6 y el residual quedaría en 4.
+- **Controles existentes.** Quedan sin eje (`null`), que cuenta como «ambos»: su residual no cambia.
+  La revisión inicial lo marca como **advertencia** (`sin_eje`), sin obligar a corregirlo antes de
+  firmar.
+
+**Motivo.** Pedido del cliente: un control puede actuar sólo sobre la probabilidad de que algo pase, o
+sólo sobre su impacto. Restar del total dejaba que un control de impacto bajara probabilidad que no
+toca. Ya pasaba lo mismo con los planes antes de D-050.
+
+**Descartado.**
+- **Eje por relación control-riesgo.** Volvía a poner un dato propio en la relación, algo que D-051 había
+  sacado.
+- **«Ambos» repartido 50/50, o el valor entero en cada eje.** El usuario eligió que «ambos» siga como
+  hoy, sobre el total.
+- **Eje dentro del cuestionario.** El alta no pide el cuestionario, y el eje tiene que ser obligatorio
+  desde el alta.
+- **Controles sin eje que mitigan 0**, como los planes sin valorar en D-050. Habría hecho subir de golpe
+  los residuales de toda la carga.
+
+**Efecto en cascada anotado.**
+- **Núcleo.** Cambia el residual de todo riesgo con controles de un solo eje. `mitigacion_controles`
+  (oficial y proyectada) ahora depende de lo que dejan los planes en cada eje.
+- **Código.**
+  - Migración `2026_12_01_000001_eje_de_los_controles`.
+  - `Control::EJES` y `etiquetaEje()`.
+  - `Riesgo`: `reduccionPlanesPorEje()` y `mitigacionControlesPorEjes()`. `mitigacionPorEjes()` suma la
+    primera.
+  - Previews de `GestionControles` y `GestionPlanes`: esta última ya no toma lo de los controles como
+    base fija.
+  - `ControlController::store`/`update`, `FichaControl`, `Actualizacion::diffLegible()`.
+  - Detector de la revisión inicial, factory y seeder.
+
+Tests: `EjeControlTest` (nuevo) y `DetectorInconsistenciasTest::un_control_sin_eje_es_advertencia`.
+
+Fuente: sesión 2026-12-01, con el usuario presente.

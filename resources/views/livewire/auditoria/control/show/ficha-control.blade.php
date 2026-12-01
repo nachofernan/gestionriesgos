@@ -30,6 +30,15 @@
                 <p class="text-sm text-gray-400 italic">Sin descripción.</p>
             @endif
 
+            <p class="mt-3 text-sm text-gray-600">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-gray-400 mr-1">Mitiga</span>
+                @if($control->eje)
+                    {{ \App\Models\Auditoria\Control::EJES[$control->eje] }}
+                @else
+                    <span class="text-amber-700">Sin definir (cuenta como impacto y probabilidad)</span>
+                @endif
+            </p>
+
         @else
             <div class="grid grid-cols-6 gap-x-4 gap-y-3">
                 <div class="col-span-6">
@@ -40,6 +49,16 @@
                 <div class="col-span-6">
                     <label class="{{ $label }}">Descripción</label>
                     <textarea wire:model="form.descripcion" rows="3" class="{{ $input }}" @disabled($bloq('descripcion'))></textarea>
+                </div>
+                <div class="col-span-6 sm:col-span-3">
+                    <label class="{{ $label }}">¿Qué mitiga?</label>
+                    <select wire:model="form.eje" class="{{ $input }}" @disabled($bloq('eje'))>
+                        <option value="">Elegí…</option>
+                        @foreach(\App\Models\Auditoria\Control::EJES as $valor => $etiqueta)
+                            <option value="{{ $valor }}">{{ $etiqueta }}</option>
+                        @endforeach
+                    </select>
+                    @error('form.eje') <p class="text-xs text-red-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 @if(!empty($bloqueados))
                     <p class="col-span-6 text-[11px] text-amber-700">Los campos grisados ya tienen una propuesta pendiente: se pueden volver a tocar cuando se resuelva.</p>

@@ -32,6 +32,7 @@
             'porcentaje_avance' => 'Avance',
             'fecha' => 'Fecha',
             'interno' => 'Interno',
+            'eje' => 'Eje que mitiga',
         ];
         // Numéricos que merecen realce en la entrada de creación.
         $camposRealce = ['impacto', 'probabilidad', 'valor', 'mitigacion_default', 'efectividad', 'porcentaje_avance'];

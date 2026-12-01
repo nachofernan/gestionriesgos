@@ -20,9 +20,26 @@ class ControlFactory extends Factory
         return [
             'nombre' => $this->faker->sentence(3),
             'descripcion' => $this->faker->paragraph(),
+            'eje' => 'ambos',
             'mitigacion_default' => $this->faker->numberBetween(1, 10),
             'user_id' => User::factory(),
         ];
+    }
+
+    public function deImpacto(): static
+    {
+        return $this->state(['eje' => 'impacto']);
+    }
+
+    public function deProbabilidad(): static
+    {
+        return $this->state(['eje' => 'probabilidad']);
+    }
+
+    /** Control de antes de D-060: sin eje, cuenta como «ambos». */
+    public function sinEje(): static
+    {
+        return $this->state(['eje' => null]);
     }
 
     /** Control con el cuestionario contestado para que sume $puntaje (2-10 si opera). */

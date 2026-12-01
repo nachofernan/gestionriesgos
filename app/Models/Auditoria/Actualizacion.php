@@ -615,7 +615,7 @@ class Actualizacion extends Model implements HasMedia
             'temporalidad' => 'Temporalidad', 'condicion' => 'Condición', 'responsabilidad' => 'Responsabilidad',
             'mitigacion_default' => 'Mitigación', 'checks' => 'Checks', 'efectividad' => 'Efectividad', 'fecha_objetivo' => 'Fecha objetivo',
             'fecha' => 'Fecha límite', 'porcentaje_avance' => 'Avance', 'interno' => 'Interno',
-            'estado' => 'Estado', 'evaluacion_estimada' => 'Valor estimado', 'evaluacion_final' => 'Valor final',
+            'eje' => 'Eje que mitiga', 'estado' => 'Estado', 'evaluacion_estimada' => 'Valor estimado', 'evaluacion_final' => 'Valor final',
         ];
         $esControl = $this->actualizable_type === Control::class;
         $formatear = function ($campo, $valor) use ($tiposRiesgo, $esControl) {
@@ -631,6 +631,7 @@ class Actualizacion extends Model implements HasMedia
                 'condicion' => Condicion::tryFrom($valor)?->label() ?? $valor,
                 'responsabilidad' => Responsabilidad::tryFrom($valor)?->label() ?? $valor,
                 'respuesta' => RespuestaRiesgo::tryFrom($valor)?->label() ?? $valor,
+                'eje' => Control::EJES[$valor] ?? $valor,
                 'fecha_objetivo', 'fecha' => Carbon::parse($valor)->format('d/m/Y'),
                 'porcentaje_avance', 'efectividad' => $valor.'%',
                 // Sólo lo propone una eliminación (D-047).

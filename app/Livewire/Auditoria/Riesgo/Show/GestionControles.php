@@ -46,10 +46,15 @@ class GestionControles extends Component
 
     public string $estadoModelo = 'borrador';
 
-    /** Mitigación de los planes ya asociados (aprobados, según su avance), base fija del preview de residual. */
-    public int $mitigacionPlanesBase = 0;
+    /**
+     * Lo que bajan los planes ya asociados en cada eje (aprobados, según su
+     * avance, con tope), base fija del preview de residual.
+     *
+     * @var array{impacto:int, probabilidad:int}
+     */
+    public array $mitigacionPlanesPorEje = ['impacto' => 0, 'probabilidad' => 0];
 
-    /** @var array<int, array{id:int, nombre:string, mitigacion_default:int, efectividad:int}> */
+    /** @var array<int, array{id:int, nombre:string, mitigacion_default:int, eje:?string, efectividad:int}> */
     public array $seleccionados = [];
 
     /**
@@ -132,6 +137,7 @@ class GestionControles extends Component
             'nombre' => $control->nombre,
             'descripcion' => $control->descripcion,
             'mitigacion_default' => $control->mitigacion_default,
+            'eje' => $control->eje,
             // Si se quitó y se vuelve a agregar en la misma edición, el sync conserva la efectividad guardada.
             'efectividad' => (int) ($control->riesgos()->whereKey($this->riesgoId)->first()?->pivot->efectividad ?? 100),
             'estado' => $control->estado?->nombre ?? 'borrador',
@@ -263,21 +269,29 @@ class GestionControles extends Component
     }
 
     /**
-     * Residual = valor total del riesgo menos la mitigación de los controles
-     * seleccionados que estén en estado "aprobado" menos la ya persistida de los
-     * planes (no persiste, es sólo para feedback en vivo). Refleja la misma
-     * regla que Riesgo::getValorResidualAttribute: un control no aprobado no mitiga,
-     * y el que mitiga lo hace con su valor regulado por el tramo de evidencia de
-     * su relación con este riesgo (D-051). Un control recién agregado nace al 100%.
-     * Test: la_preview_de_gestion_controles_cuadra_con_el_residual_del_modelo.
+     * Residual = valor total del riesgo menos lo ya persistido de los planes
+     * (por eje) menos la mitigación de los controles seleccionados que estén en
+     * estado "aprobado" (no persiste, es sólo para feedback en vivo). Refleja la
+     * misma regla que Riesgo::getValorResidualAttribute: un control no aprobado
+     * no mitiga, y el que mitiga lo hace con su valor regulado por el tramo de
+     * evidencia de su relación con este riesgo (D-051), sobre el eje que declara
+     * (Riesgo::mitigacionControlesPorEjes(), D-060). Un control recién agregado
+     * nace al 100%.
+     * Tests: la_preview_de_gestion_controles_cuadra_con_el_residual_del_modelo,
+     * la_preview_de_gestion_controles_respeta_el_eje.
      */
     private function residualActual(): int
     {
-        $mitigacion = collect($this->seleccionados)
+        $controles = collect($this->seleccionados)
             ->filter(fn ($c) => $c['mitiga'] ?? false)
-            ->sum(fn ($c) => Control::aplicarEvidencia((int) $c['mitigacion_default'], (int) ($c['efectividad'] ?? 100)));
+            ->map(fn ($c) => [
+                'eje' => $c['eje'] ?? null,
+                'valor' => Control::aplicarEvidencia((int) $c['mitigacion_default'], (int) ($c['efectividad'] ?? 100)),
+            ]);
 
-        return max(0, $this->valorTotal - $mitigacion - $this->mitigacionPlanesBase);
+        $mitigacion = Riesgo::findOrFail($this->riesgoId)->mitigacionControlesPorEjes($controles, $this->mitigacionPlanesPorEje);
+
+        return max(0, $this->valorTotal - array_sum($this->mitigacionPlanesPorEje) - $mitigacion);
     }
 
     private function cargar(): void
@@ -288,8 +302,10 @@ class GestionControles extends Component
         $this->valorTotal = $riesgo->valor_total;
         $this->esBorrador = $this->estadoModelo === 'borrador';
 
-        // Lo que descuentan los planes sale del accessor del modelo (aprobados, en proporción a su avance).
-        $this->mitigacionPlanesBase = $riesgo->mitigacion_planes;
+        // Lo que descuentan los planes, por eje (aprobados, en proporción a su avance, D-050).
+        $this->mitigacionPlanesPorEje = $riesgo->reduccionPlanesPorEje(
+            $riesgo->planesAccion->filter(fn ($p) => $p->mitiga())->map(fn ($p) => $p->reduccion_efectiva)
+        );
 
         $user = Auth::user();
 
@@ -308,6 +324,7 @@ class GestionControles extends Component
                 'nombre' => $c->nombre,
                 'descripcion' => $c->descripcion,
                 'mitigacion_default' => $c->mitigacion_default,
+                'eje' => $c->eje,
                 'efectividad' => (int) $c->pivot->efectividad,
                 'estado' => $c->estado?->nombre ?? 'borrador',
                 'estado_color' => $c->estado?->color ?? 'gray',

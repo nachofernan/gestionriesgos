@@ -32,7 +32,7 @@
             @elseif($evaluacion === null)
                 Número anterior al cuestionario.<br>Mitiga {{ $control->mitigacion_default }} hasta contestarlo.
             @else
-                Mitiga hasta {{ $control->mitigacion_default }}<br>según la evidencia de cada riesgo
+                Mitiga hasta {{ $control->mitigacion_default }} · {{ mb_strtolower(\App\Models\Auditoria\Control::etiquetaEje($control->eje)) }}<br>según la evidencia de cada riesgo
             @endif
         </p>
     </div>
